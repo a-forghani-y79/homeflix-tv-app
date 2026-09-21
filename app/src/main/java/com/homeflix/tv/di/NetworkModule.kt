@@ -37,9 +37,12 @@ object NetworkModule {
     @Provides
     @Singleton
     fun provideOkHttpClient(
-        loggingInterceptor: HttpLoggingInterceptor
+        loggingInterceptor: HttpLoggingInterceptor,
+        authInterceptor: com.homeflix.tv.data.remote.api.auth.AuthInterceptor
     ): OkHttpClient {
         return OkHttpClient.Builder()
+            // Auth interceptor for Keycloak SSO
+            .addInterceptor(authInterceptor)
             // LOCAL-first, domain-fallback server selection (must run first)
             .addInterceptor(com.homeflix.tv.util.ServerFailoverInterceptor())
             // The backend keys playback progress / my-list / recently-watched
@@ -77,5 +80,17 @@ object NetworkModule {
     @Singleton
     fun provideHomeFlixApiService(retrofit: Retrofit): HomeFlixApiService {
         return retrofit.create(HomeFlixApiService::class.java)
+    }
+
+    @Provides
+    @Singleton
+    fun provideKeycloakApiService(okHttpClient: OkHttpClient): com.homeflix.tv.data.remote.api.auth.KeycloakApiService {
+        val keycloakRetrofit = Retrofit.Builder()
+            // Placeholder: Replace with actual Keycloak Issuer URL
+            .baseUrl("https://sso.azanten.ir/realms/az-anten/")
+            .client(okHttpClient)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+        return keycloakRetrofit.create(com.homeflix.tv.data.remote.api.auth.KeycloakApiService::class.java)
     }
 }

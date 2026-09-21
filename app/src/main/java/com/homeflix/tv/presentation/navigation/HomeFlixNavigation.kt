@@ -23,11 +23,12 @@ import com.homeflix.tv.presentation.screens.tvshows.TvSeriesSeasonScreen
 @UnstableApi
 @Composable
 fun HomeFlixNavigation(
-    navController: NavHostController = rememberNavController()
+    navController: NavHostController = rememberNavController(),
+    startDestination: String = Screen.Auth.route
 ) {
     NavHost(
         navController = navController,
-        startDestination = Screen.Home.route,
+        startDestination = startDestination,
         // Global cross-fade for every route — gives the player (and all media)
         // a smooth fade in on open and fade out on close.
         enterTransition = { fadeIn(tween(250)) },
@@ -35,6 +36,16 @@ fun HomeFlixNavigation(
         popEnterTransition = { fadeIn(tween(250)) },
         popExitTransition = { fadeOut(tween(250)) }
     ) {
+        composable(Screen.Auth.route) {
+            com.homeflix.tv.presentation.screens.auth.DeviceFlowScreen(
+                onAuthenticated = {
+                    navController.navigate(Screen.Home.route) {
+                        popUpTo(Screen.Auth.route) { inclusive = true }
+                    }
+                }
+            )
+        }
+        
         composable(Screen.Home.route) {
             NetflixHomeScreen(navController = navController)
         }
@@ -121,6 +132,7 @@ fun HomeFlixNavigation(
 }
 
 sealed class Screen(val route: String) {
+    object Auth : Screen("auth")
     object Home : Screen("home")
     object Browse : Screen("browse") {
         fun createRoute(type: String = "") = if (type.isNotEmpty()) "browse?type=$type" else "browse"

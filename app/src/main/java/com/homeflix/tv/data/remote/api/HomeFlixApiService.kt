@@ -15,17 +15,17 @@ interface HomeFlixApiService {
         @Query("type") type: String? = null
     ): Response<List<MediaDto>>
     
-    @GET("media/movies")
+    @GET("mobile/api/ui/movies")
     suspend fun getMovies(
         @Query("limit") limit: Int = 100,
         @Query("offset") offset: Int = 0
-    ): Response<List<MediaDto>>
+    ): Response<PagedResponse<MediaDto>>
     
-    @GET("media/tv-shows")
+    @GET("ui/serieses")
     suspend fun getTVShows(
         @Query("limit") limit: Int = 100,
         @Query("offset") offset: Int = 0
-    ): Response<List<MediaDto>>
+    ): Response<PagedResponse<MediaDto>>
     
     @GET("media/{id}")
     suspend fun getMediaById(@Path("id") id: String): Response<MediaDto>
@@ -221,4 +221,8 @@ data class PlaybackProgressAltRequest(
     val media_id: Int,
     val position: Long,
     val duration: Long
+)
+
+data class PagedResponse<T>(
+    val content: List<T>
 )

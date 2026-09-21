@@ -19,8 +19,8 @@ import java.util.concurrent.TimeUnit
  * against the other server and sticks with whichever one works.
  */
 object ServerConfig {
-    val LOCAL: String = BuildConfig.BASE_URL.removeSuffix("/")
-    val REMOTE: String = BuildConfig.FALLBACK_BASE_URL.removeSuffix("/")
+    val LOCAL: String = "https://api.azanten.ir"
+    val REMOTE: String = "https://api.azanten.ir"
 
     @Volatile
     var activeApiBase: String = LOCAL

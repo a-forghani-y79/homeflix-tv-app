@@ -40,7 +40,7 @@ class MediaRepository @Inject constructor(
         try {
             val response = apiService.getMovies(limit, offset)
             if (response.isSuccessful) {
-                val movies = response.body()?.map { it.toDomain() } ?: emptyList()
+                val movies = response.body()?.content?.map { it.toDomain() } ?: emptyList()
                 Log.d("MediaRepository", "getMovies success: ${movies.size} items")
                 emit(Result.success(movies))
             } else {
@@ -57,7 +57,7 @@ class MediaRepository @Inject constructor(
         try {
             val response = apiService.getTVShows(limit, offset)
             if (response.isSuccessful) {
-                val tvShows = response.body()?.map { it.toDomain() } ?: emptyList()
+                val tvShows = response.body()?.content?.map { it.toDomain() } ?: emptyList()
                 Log.d("MediaRepository", "getTVShows success: ${tvShows.size} items")
                 emit(Result.success(tvShows))
             } else {

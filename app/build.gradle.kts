@@ -23,8 +23,8 @@ android {
 
     buildTypes {
         debug {
-            buildConfigField("String", "BASE_URL", "\"http://192.168.0.109:8252/api/\"")
-            buildConfigField("String", "FALLBACK_BASE_URL", "\"https://homeflix.domain.com/api/\"")
+            buildConfigField("String", "BASE_URL", "\"https://api.azanten.ir\"")
+            buildConfigField("String", "FALLBACK_BASE_URL", "\"https://api.azanten.ir\"")
         }
         release {
             isMinifyEnabled = false
@@ -32,8 +32,8 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            buildConfigField("String", "BASE_URL", "\"http://192.168.0.109:8252/api/\"")
-            buildConfigField("String", "FALLBACK_BASE_URL", "\"https://homeflix.domain.com/api/\"")
+            buildConfigField("String", "BASE_URL", "\"https://api.azanten.ir\"")
+            buildConfigField("String", "FALLBACK_BASE_URL", "\"https://api.azanten.ir\"")
         }
     }
     compileOptions {
