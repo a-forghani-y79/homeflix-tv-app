@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">HomeFlix TV</string>
-    <string name="app_description">Your personal Netflix experience on Android TV</string>
+    <string name="app_name">آذآنتن</string>
+    <string name="app_description">پلتفرم تماشای آنلاین فیلم، سریال و پخش زنده آذآنتن</string>
     
     <!-- Navigation -->
     <string name="nav_home">Home</string>
