@@ -100,7 +100,10 @@ fun AzHomeScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding),
-                    contentPadding = PaddingValues(vertical = 16.dp),
+                    contentPadding = PaddingValues(
+                        top = if (state.slides.isNotEmpty()) 0.dp else 16.dp,
+                        bottom = 24.dp
+                    ),
                     verticalArrangement = Arrangement.spacedBy(24.dp)
                 ) {
                     // 1. Hero Featured Slider
@@ -299,9 +302,8 @@ private fun ClubPromoBanner(
             )
         }
 
-        Button(
+        AzPrimaryButton(
             onClick = onClick,
-            colors = ButtonDefaults.buttonColors(containerColor = PrimeBlue),
             shape = RoundedCornerShape(10.dp),
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
         ) {

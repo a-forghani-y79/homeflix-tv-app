@@ -3,10 +3,15 @@ package ir.azanten.app.presentation.components
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -20,16 +25,19 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import ir.azanten.app.R
 import ir.azanten.app.data.remote.dto.AzMediaCardItem
 import ir.azanten.app.data.remote.dto.AzMediaKind
 import ir.azanten.app.data.remote.dto.AzSlideDto
@@ -134,19 +142,27 @@ private fun AzTvSideRail(
         verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        Image(
+            painter = painterResource(id = R.drawable.az_anten_logo),
+            contentDescription = "آذآنتن",
+            modifier = Modifier
+                .size(34.dp)
+                .padding(bottom = 4.dp)
+        )
         items.forEach { item ->
-            var isFocused by remember { mutableStateOf(false) }
+            val interactionSource = remember { MutableInteractionSource() }
+            val isActive by rememberAzActiveState(interactionSource)
             val isSelected = selectedRoute == item.route ||
                 (item.route == Screen.Browse.route && selectedRoute.startsWith("browse"))
             val scale by animateFloatAsState(
-                targetValue = if (isFocused) 1.2f else 1f,
+                targetValue = if (isActive) 1.18f else 1f,
                 animationSpec = tween(150),
                 label = "tv_nav_scale"
             )
             val bgColor by animateColorAsState(
                 targetValue = when {
                     isSelected -> PrimeBlue
-                    isFocused -> Color.White.copy(alpha = 0.22f)
+                    isActive -> Color.White.copy(alpha = 0.24f)
                     else -> Color.Transparent
                 },
                 label = "tv_nav_bg"
@@ -159,13 +175,14 @@ private fun AzTvSideRail(
                     .clip(RoundedCornerShape(10.dp))
                     .background(bgColor)
                     .border(
-                        width = if (isFocused) 1.5.dp else 0.dp,
-                        color = if (isFocused) Color.White else Color.Transparent,
+                        width = if (isActive) 2.dp else 0.dp,
+                        color = if (isActive) Color.White else Color.Transparent,
                         shape = RoundedCornerShape(10.dp)
                     )
-                    .onFocusChanged { isFocused = it.isFocused }
-                    .focusable()
-                    .clickable { onNavigate(item.route) },
+                    .clickable(
+                        interactionSource = interactionSource,
+                        indication = null
+                    ) { onNavigate(item.route) },
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -214,38 +231,41 @@ private fun AzMobileTopBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(
-            text = "آذآنتن",
-            color = PrimeBlue,
-            fontSize = 22.sp,
-            fontWeight = FontWeight.Black,
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.clickable { onNavigate(Screen.Home.route) }
-        )
+        ) {
+            Image(
+                painter = painterResource(id = R.drawable.az_anten_logo),
+                contentDescription = "آذآنتن",
+                modifier = Modifier.size(28.dp)
+            )
+            Text(
+                text = "آذآنتن",
+                color = PrimeBlue,
+                fontSize = 21.sp,
+                fontWeight = FontWeight.Black
+            )
+        }
 
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            IconButton(
+            AzFocusableIconButton(
                 onClick = { onNavigate(Screen.Search.route) },
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(PrimeSurface)
-            ) {
-                Icon(Icons.Default.Search, contentDescription = "جستجو", tint = TextPrimary)
-            }
+                contentDescription = "جستجو",
+                icon = Icons.Default.Search
+            )
 
             Box {
-                IconButton(
+                AzFocusableIconButton(
                     onClick = { onNavigate(Screen.Club.route) },
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(PrimeSurface)
-                ) {
-                    Icon(Icons.Default.CardGiftcard, contentDescription = "باشگاه مشتریان", tint = RatingGold)
-                }
+                    contentDescription = "باشگاه مشتریان",
+                    icon = Icons.Default.CardGiftcard,
+                    iconTint = RatingGold
+                )
                 if (hasClaimableReward) {
                     Box(
                         modifier = Modifier
@@ -258,15 +278,11 @@ private fun AzMobileTopBar(
             }
 
             Box {
-                IconButton(
+                AzFocusableIconButton(
                     onClick = { onNavigate(Screen.Notifications.route) },
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(PrimeSurface)
-                ) {
-                    Icon(Icons.Default.Notifications, contentDescription = "اعلانات", tint = TextPrimary)
-                }
+                    contentDescription = "اعلانات",
+                    icon = Icons.Default.Notifications
+                )
                 if (unreadNotifications > 0) {
                     Box(
                         modifier = Modifier
@@ -286,15 +302,11 @@ private fun AzMobileTopBar(
                 }
             }
 
-            IconButton(
+            AzFocusableIconButton(
                 onClick = { onNavigate(Screen.Profile.route) },
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(PrimeSurface)
-            ) {
-                Icon(Icons.Default.Person, contentDescription = "پروفایل", tint = TextPrimary)
-            }
+                contentDescription = "پروفایل",
+                icon = Icons.Default.Person
+            )
         }
     }
 }
@@ -381,7 +393,10 @@ fun AzSectionHeader(
             )
         }
         if (actionText != null && onActionClick != null) {
-            TextButton(onClick = onActionClick) {
+            AzGhostButton(
+                onClick = onActionClick,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+            ) {
                 Text(
                     text = actionText,
                     color = AzPrimaryLight,
@@ -402,9 +417,10 @@ fun AzPosterCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var isFocused by remember { mutableStateOf(false) }
+    val interactionSource = remember { MutableInteractionSource() }
+    val isActive by rememberAzActiveState(interactionSource)
     val scale by animateFloatAsState(
-        targetValue = if (isFocused) 1.06f else 1f,
+        targetValue = if (isActive) 1.06f else 1f,
         animationSpec = tween(150),
         label = "poster_scale"
     )
@@ -413,9 +429,11 @@ fun AzPosterCard(
         modifier = modifier
             .width(142.dp)
             .graphicsLayer(scaleX = scale, scaleY = scale)
-            .onFocusChanged { isFocused = it.isFocused }
-            .focusable()
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = ripple(),
+                onClick = onClick
+            )
     ) {
         Box(
             modifier = Modifier
@@ -424,8 +442,8 @@ fun AzPosterCard(
                 .clip(RoundedCornerShape(14.dp))
                 .background(PrimeSurface)
                 .border(
-                    width = if (isFocused) 2.5.dp else 1.dp,
-                    color = if (isFocused) PrimeBlue else BadgeOutline,
+                    width = if (isActive) 2.5.dp else 1.dp,
+                    color = if (isActive) Color.White else BadgeOutline,
                     shape = RoundedCornerShape(14.dp)
                 )
         ) {
@@ -531,7 +549,7 @@ fun AzPosterCard(
 
         Text(
             text = item.title,
-            color = if (isFocused) AzPrimaryLight else TextPrimary,
+            color = if (isActive) AzPrimaryLight else TextPrimary,
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 2,
@@ -551,9 +569,10 @@ fun AzHorizontalCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var isFocused by remember { mutableStateOf(false) }
+    val interactionSource = remember { MutableInteractionSource() }
+    val isActive by rememberAzActiveState(interactionSource)
     val scale by animateFloatAsState(
-        targetValue = if (isFocused) 1.04f else 1f,
+        targetValue = if (isActive) 1.04f else 1f,
         animationSpec = tween(150),
         label = "horiz_scale"
     )
@@ -566,13 +585,15 @@ fun AzHorizontalCard(
             .clip(RoundedCornerShape(16.dp))
             .background(PrimeSurface)
             .border(
-                width = if (isFocused) 2.5.dp else 1.dp,
-                color = if (isFocused) PrimeBlue else BadgeOutline,
+                width = if (isActive) 2.5.dp else 1.dp,
+                color = if (isActive) Color.White else BadgeOutline,
                 shape = RoundedCornerShape(16.dp)
             )
-            .onFocusChanged { isFocused = it.isFocused }
-            .focusable()
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = ripple(),
+                onClick = onClick
+            )
     ) {
         AsyncImage(
             model = item.bannerUrl ?: item.posterUrl,
@@ -669,23 +690,31 @@ fun AzHeroSlider(
 
     val slide = slides[currentIndex.coerceIn(slides.indices)]
     val bannerUrl = slide.bannerFor(deviceTier)
-    var isFocused by remember { mutableStateOf(false) }
+    val heroInteractionSource = remember { MutableInteractionSource() }
+    val isActive by rememberAzActiveState(heroInteractionSource)
+
+    val heroHeight = when (deviceTier) {
+        AzImageResolver.DeviceTier.TV -> 440.dp
+        AzImageResolver.DeviceTier.TABLET -> 340.dp
+        AzImageResolver.DeviceTier.PHONE -> 290.dp
+    }
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(if (deviceTier == AzImageResolver.DeviceTier.TV) 380.dp else 260.dp)
-            .padding(horizontal = 20.dp)
-            .clip(RoundedCornerShape(22.dp))
+            .height(heroHeight)
             .background(PrimeSurface)
-            .border(
-                width = if (isFocused) 2.5.dp else 1.dp,
-                color = if (isFocused) PrimeBlue else BadgeOutline,
-                shape = RoundedCornerShape(22.dp)
+            .then(
+                if (isActive) {
+                    Modifier.border(width = 3.dp, color = Color.White)
+                } else {
+                    Modifier
+                }
             )
-            .onFocusChanged { isFocused = it.isFocused }
-            .focusable()
-            .clickable { onSlideClick(slide) }
+            .clickable(
+                interactionSource = heroInteractionSource,
+                indication = ripple()
+            ) { onSlideClick(slide) }
     ) {
         AsyncImage(
             model = bannerUrl,
@@ -701,8 +730,8 @@ fun AzHeroSlider(
                     Brush.verticalGradient(
                         colors = listOf(
                             Color.Transparent,
-                            PrimeBg.copy(alpha = 0.4f),
-                            PrimeBg.copy(alpha = 0.95f)
+                            PrimeBg.copy(alpha = 0.35f),
+                            PrimeBg
                         )
                     )
                 )
@@ -712,7 +741,10 @@ fun AzHeroSlider(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth(if (deviceTier == AzImageResolver.DeviceTier.TV) 0.65f else 0.92f)
-                .padding(20.dp),
+                .padding(
+                    horizontal = if (deviceTier == AzImageResolver.DeviceTier.TV) 28.dp else 20.dp,
+                    vertical = 22.dp
+                ),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
@@ -776,10 +808,10 @@ fun AzHeroSlider(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.padding(top = 4.dp)
             ) {
-                Button(
+                AzPrimaryButton(
                     onClick = { onSlideClick(slide) },
-                    colors = ButtonDefaults.buttonColors(containerColor = PrimeBlue),
-                    shape = RoundedCornerShape(10.dp)
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
                 ) {
                     Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(4.dp))
@@ -806,6 +838,252 @@ fun AzHeroSlider(
 }
 
 @Composable
+fun rememberAzActiveState(interactionSource: MutableInteractionSource): State<Boolean> {
+    val focused by interactionSource.collectIsFocusedAsState()
+    val hovered by interactionSource.collectIsHoveredAsState()
+    return rememberUpdatedState(focused || hovered)
+}
+
+@Composable
+fun AzPrimaryButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    containerColor: Color = PrimeBlue,
+    focusedContainerColor: Color = Color(0xFFE21B1B),
+    shape: Shape = RoundedCornerShape(14.dp),
+    contentPadding: PaddingValues = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+    content: @Composable RowScope.() -> Unit
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val active by rememberAzActiveState(interactionSource)
+    val scale by animateFloatAsState(
+        targetValue = if (active && enabled) 1.035f else 1f,
+        animationSpec = tween(130),
+        label = "az_primary_scale"
+    )
+    val bg by animateColorAsState(
+        targetValue = when {
+            !enabled -> PrimeSurfaceHigh
+            active -> focusedContainerColor
+            else -> containerColor
+        },
+        animationSpec = tween(130),
+        label = "az_primary_bg"
+    )
+    val borderColor by animateColorAsState(
+        targetValue = when {
+            !enabled -> BadgeOutline
+            active -> Color.White
+            else -> Color.White.copy(alpha = 0.22f)
+        },
+        animationSpec = tween(130),
+        label = "az_primary_border"
+    )
+
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        interactionSource = interactionSource,
+        shape = shape,
+        contentPadding = contentPadding,
+        border = BorderStroke(if (active && enabled) 2.5.dp else 1.dp, borderColor),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = bg,
+            contentColor = Color.White,
+            disabledContainerColor = PrimeSurfaceHigh,
+            disabledContentColor = TextTertiary
+        ),
+        elevation = ButtonDefaults.buttonElevation(
+            defaultElevation = if (active && enabled) 8.dp else 2.dp
+        ),
+        modifier = modifier.graphicsLayer(scaleX = scale, scaleY = scale),
+        content = content
+    )
+}
+
+@Composable
+fun AzSecondaryButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    containerColor: Color = PrimeSurfaceHigh,
+    focusedContainerColor: Color = AzSurfaceElevated,
+    shape: Shape = RoundedCornerShape(14.dp),
+    contentPadding: PaddingValues = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+    content: @Composable RowScope.() -> Unit
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val active by rememberAzActiveState(interactionSource)
+    val scale by animateFloatAsState(
+        targetValue = if (active && enabled) 1.035f else 1f,
+        animationSpec = tween(130),
+        label = "az_secondary_scale"
+    )
+    val bg by animateColorAsState(
+        targetValue = if (active && enabled) focusedContainerColor else containerColor,
+        animationSpec = tween(130),
+        label = "az_secondary_bg"
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (active && enabled) Color.White else BadgeOutline,
+        animationSpec = tween(130),
+        label = "az_secondary_border"
+    )
+
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        interactionSource = interactionSource,
+        shape = shape,
+        contentPadding = contentPadding,
+        border = BorderStroke(if (active && enabled) 2.5.dp else 1.2.dp, borderColor),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = bg,
+            contentColor = TextPrimary,
+            disabledContainerColor = PrimeSurface,
+            disabledContentColor = TextTertiary
+        ),
+        modifier = modifier.graphicsLayer(scaleX = scale, scaleY = scale),
+        content = content
+    )
+}
+
+@Composable
+fun AzGhostButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    shape: Shape = RoundedCornerShape(12.dp),
+    contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+    content: @Composable RowScope.() -> Unit
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val active by rememberAzActiveState(interactionSource)
+    val scale by animateFloatAsState(
+        targetValue = if (active && enabled) 1.035f else 1f,
+        animationSpec = tween(130),
+        label = "az_ghost_scale"
+    )
+    val bg by animateColorAsState(
+        targetValue = if (active && enabled) PrimeSurfaceHigh else Color.Transparent,
+        animationSpec = tween(130),
+        label = "az_ghost_bg"
+    )
+
+    TextButton(
+        onClick = onClick,
+        enabled = enabled,
+        interactionSource = interactionSource,
+        shape = shape,
+        contentPadding = contentPadding,
+        border = if (active && enabled) BorderStroke(2.dp, Color.White) else null,
+        colors = ButtonDefaults.textButtonColors(
+            containerColor = bg,
+            contentColor = if (active) Color.White else TextSecondary,
+            disabledContentColor = TextTertiary
+        ),
+        modifier = modifier.graphicsLayer(scaleX = scale, scaleY = scale),
+        content = content
+    )
+}
+
+@Composable
+fun AzFocusableIconButton(
+    onClick: () -> Unit,
+    icon: ImageVector,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    size: androidx.compose.ui.unit.Dp = 40.dp,
+    iconSize: androidx.compose.ui.unit.Dp = 20.dp,
+    containerColor: Color = PrimeSurface,
+    focusedContainerColor: Color = PrimeBlue,
+    iconTint: Color = TextPrimary,
+    focusedIconTint: Color = Color.White,
+    shape: Shape = RoundedCornerShape(12.dp),
+    enabled: Boolean = true
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val active by rememberAzActiveState(interactionSource)
+    val scale by animateFloatAsState(
+        targetValue = if (active && enabled) 1.08f else 1f,
+        animationSpec = tween(130),
+        label = "az_icon_scale"
+    )
+    val bg by animateColorAsState(
+        targetValue = if (active && enabled) focusedContainerColor else containerColor,
+        animationSpec = tween(130),
+        label = "az_icon_bg"
+    )
+
+    Box(
+        modifier = modifier
+            .size(size)
+            .graphicsLayer(scaleX = scale, scaleY = scale)
+            .clip(shape)
+            .background(bg)
+            .border(
+                width = if (active && enabled) 2.dp else 1.dp,
+                color = if (active && enabled) Color.White else Color.White.copy(alpha = 0.14f),
+                shape = shape
+            )
+            .clickable(
+                enabled = enabled,
+                interactionSource = interactionSource,
+                indication = ripple()
+            ) { onClick() },
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = if (active) focusedIconTint else iconTint,
+            modifier = Modifier.size(iconSize)
+        )
+    }
+}
+
+@Composable
+fun AzFocusableFilterChip(
+    selected: Boolean,
+    onClick: () -> Unit,
+    label: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    selectedContainerColor: Color = PrimeBlue,
+    containerColor: Color = PrimeSurface
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val active by rememberAzActiveState(interactionSource)
+    val scale by animateFloatAsState(
+        targetValue = if (active) 1.05f else 1f,
+        animationSpec = tween(130),
+        label = "az_chip_scale"
+    )
+
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = label,
+        interactionSource = interactionSource,
+        border = FilterChipDefaults.filterChipBorder(
+            enabled = true,
+            selected = selected,
+            borderColor = if (active) Color.White else BadgeOutline,
+            selectedBorderColor = if (active) Color.White else Color.White.copy(alpha = 0.35f),
+            borderWidth = if (active) 2.dp else 1.dp,
+            selectedBorderWidth = if (active) 2.5.dp else 1.dp
+        ),
+        colors = FilterChipDefaults.filterChipColors(
+            selectedContainerColor = selectedContainerColor,
+            selectedLabelColor = Color.White,
+            containerColor = if (active) AzSurfaceElevated else containerColor,
+            labelColor = if (active) Color.White else TextSecondary
+        ),
+        modifier = modifier.graphicsLayer(scaleX = scale, scaleY = scale)
+    )
+}
+
+@Composable
 fun AzLoadingState(modifier: Modifier = Modifier) {
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         CircularProgressIndicator(color = PrimeBlue)
@@ -827,11 +1105,7 @@ fun AzErrorState(
     ) {
         Text(text = message, color = TextSecondary, fontSize = 15.sp, textAlign = TextAlign.Center)
         Spacer(Modifier.height(14.dp))
-        Button(
-            onClick = onRetry,
-            colors = ButtonDefaults.buttonColors(containerColor = PrimeBlue),
-            shape = RoundedCornerShape(12.dp)
-        ) {
+        AzPrimaryButton(onClick = onRetry) {
             Text("تلاش مجدد", color = Color.White, fontWeight = FontWeight.Bold)
         }
     }

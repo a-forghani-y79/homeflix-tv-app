@@ -93,7 +93,10 @@ fun AzBrowseScreen(
                     )
                 }
 
-                TextButton(onClick = { viewModel.resetFilters() }) {
+                AzGhostButton(
+                    onClick = { viewModel.resetFilters() },
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                ) {
                     Text("پاک کردن فیلترها", color = AzPrimaryLight, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
@@ -106,9 +109,14 @@ fun AzBrowseScreen(
                     placeholder = { Text("جستجو در عنوان...", color = TextTertiary, fontSize = 13.sp) },
                     singleLine = true,
                     trailingIcon = {
-                        IconButton(onClick = { viewModel.applySearch() }) {
-                            Icon(Icons.Default.Search, contentDescription = "جستجو", tint = PrimeBlue)
-                        }
+                        AzFocusableIconButton(
+                            onClick = { viewModel.applySearch() },
+                            icon = Icons.Default.Search,
+                            contentDescription = "جستجو",
+                            iconTint = PrimeBlue,
+                            size = 36.dp,
+                            containerColor = Color.Transparent
+                        )
                     },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { viewModel.applySearch() }),
@@ -134,31 +142,20 @@ fun AzBrowseScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 BrowseTypeFilter.entries.forEach { t ->
-                    FilterChip(
+                    AzFocusableFilterChip(
                         selected = state.selectedType == t,
                         onClick = { viewModel.setType(t) },
-                        label = { Text(t.label, fontSize = 12.sp, fontWeight = FontWeight.Bold) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = PrimeBlue,
-                            selectedLabelColor = Color.White,
-                            containerColor = PrimeSurface,
-                            labelColor = TextSecondary
-                        )
+                        label = { Text(t.label, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
                     )
                 }
 
                 // Genre dropdown
                 Box {
-                    FilterChip(
+                    AzFocusableFilterChip(
                         selected = state.selectedGenre != null,
                         onClick = { showGenreMenu = true },
                         label = { Text(state.selectedGenre?.name ?: "همه ژانرها", fontSize = 12.sp) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = AzSecondary,
-                            selectedLabelColor = Color.White,
-                            containerColor = PrimeSurface,
-                            labelColor = TextSecondary
-                        )
+                        selectedContainerColor = AzSecondary
                     )
                     DropdownMenu(
                         expanded = showGenreMenu,
@@ -186,16 +183,11 @@ fun AzBrowseScreen(
 
                 // Language dropdown
                 Box {
-                    FilterChip(
+                    AzFocusableFilterChip(
                         selected = state.selectedLanguage != null,
                         onClick = { showLangMenu = true },
                         label = { Text(state.selectedLanguage?.name ?: "همه زبان‌ها", fontSize = 12.sp) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = AzSecondary,
-                            selectedLabelColor = Color.White,
-                            containerColor = PrimeSurface,
-                            labelColor = TextSecondary
-                        )
+                        selectedContainerColor = AzSecondary
                     )
                     DropdownMenu(
                         expanded = showLangMenu,
@@ -223,16 +215,11 @@ fun AzBrowseScreen(
 
                 // Sort dropdown
                 Box {
-                    FilterChip(
+                    AzFocusableFilterChip(
                         selected = state.selectedSort != BrowseSortOption.NEWEST,
                         onClick = { showSortMenu = true },
                         label = { Text(state.selectedSort.label, fontSize = 12.sp) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = AzSecondary,
-                            selectedLabelColor = Color.White,
-                            containerColor = PrimeSurface,
-                            labelColor = TextSecondary
-                        )
+                        selectedContainerColor = AzSecondary
                     )
                     DropdownMenu(
                         expanded = showSortMenu,
@@ -272,9 +259,8 @@ fun AzBrowseScreen(
                         Spacer(Modifier.height(6.dp))
                         Text("فیلترها را تغییر دهید یا عبارت دیگری جستجو کنید.", color = TextSecondary, fontSize = 13.sp)
                         Spacer(Modifier.height(14.dp))
-                        Button(
-                            onClick = { viewModel.resetFilters() },
-                            colors = ButtonDefaults.buttonColors(containerColor = PrimeBlue)
+                        AzPrimaryButton(
+                            onClick = { viewModel.resetFilters() }
                         ) {
                             Text("نمایش همه عناوین", color = Color.White, fontWeight = FontWeight.Bold)
                         }
@@ -312,11 +298,9 @@ fun AzBrowseScreen(
                                         .padding(vertical = 12.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Button(
+                                    AzSecondaryButton(
                                         onClick = { viewModel.loadMore() },
-                                        enabled = !state.isLoadingMore,
-                                        colors = ButtonDefaults.buttonColors(containerColor = PrimeSurfaceHigh),
-                                        shape = RoundedCornerShape(12.dp)
+                                        enabled = !state.isLoadingMore
                                     ) {
                                         if (state.isLoadingMore) {
                                             CircularProgressIndicator(

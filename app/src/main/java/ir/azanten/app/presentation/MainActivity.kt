@@ -29,6 +29,7 @@ import ir.azanten.app.presentation.theme.PrimeBg
 import ir.azanten.app.presentation.theme.PrimeBlue
 import ir.azanten.app.presentation.update.AppUpdateHost
 import ir.azanten.app.presentation.update.AppUpdateViewModel
+import ir.azanten.app.presentation.update.AzSplashScreen
 import ir.azanten.app.util.DeviceCapabilities
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -65,22 +66,17 @@ class MainActivity : FragmentActivity() {
                         modifier = Modifier.fillMaxSize(),
                         color = MaterialTheme.colorScheme.background
                     ) {
-                        if (accessToken == AUTH_UNINITIALIZED) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .background(PrimeBg),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                CircularProgressIndicator(color = PrimeBlue)
-                            }
+                        val updateViewModel: AppUpdateViewModel = hiltViewModel()
+                        val updateState by updateViewModel.uiState.collectAsState()
+
+                        if (accessToken == AUTH_UNINITIALIZED || !updateState.startupProceeded) {
+                            AzSplashScreen(viewModel = updateViewModel)
                         } else {
                             val startDest = if (accessToken.isNullOrBlank()) {
                                 Screen.LoginChoice.route
                             } else {
                                 Screen.Home.route
                             }
-                            val updateViewModel: AppUpdateViewModel = hiltViewModel()
                             HomeFlixNavigation(startDestination = startDest)
                             AppUpdateHost(viewModel = updateViewModel)
                         }

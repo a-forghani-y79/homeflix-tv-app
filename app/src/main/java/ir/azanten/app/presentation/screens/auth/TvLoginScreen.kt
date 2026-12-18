@@ -24,6 +24,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import ir.azanten.app.presentation.components.AzSecondaryButton
 import ir.azanten.app.presentation.theme.*
 
 @Composable
@@ -301,28 +302,17 @@ fun TvButton(
     icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
     onClick: () -> Unit
 ) {
-    var isFocused by remember { mutableStateOf(false) }
-
-    Button(
+    AzSecondaryButton(
         onClick = onClick,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = if (isFocused) NetflixRed else PrimeSurface,
-            contentColor = Color.White
-        ),
+        containerColor = PrimeSurface,
+        focusedContainerColor = NetflixRed,
         shape = RoundedCornerShape(12.dp),
-        modifier = Modifier
-            .onFocusChanged { isFocused = it.isFocused }
-            .border(
-                width = if (isFocused) 2.dp else 1.dp,
-                color = if (isFocused) Color.White else Color(0xFF333333),
-                shape = RoundedCornerShape(12.dp)
-            )
-            .height(46.dp)
+        modifier = Modifier.height(46.dp)
     ) {
         if (icon != null) {
-            Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(18.dp))
+            Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(18.dp), tint = Color.White)
             Spacer(modifier = Modifier.width(8.dp))
         }
-        Text(text = text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        Text(text = text, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
     }
 }

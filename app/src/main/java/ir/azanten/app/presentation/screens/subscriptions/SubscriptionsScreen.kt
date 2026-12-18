@@ -29,9 +29,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import ir.azanten.app.presentation.components.AzAppScaffold
-import ir.azanten.app.presentation.components.AzErrorState
-import ir.azanten.app.presentation.components.AzLoadingState
+import ir.azanten.app.presentation.components.*
 import ir.azanten.app.presentation.navigation.Screen
 import ir.azanten.app.presentation.theme.*
 import ir.azanten.app.util.AzFormatters
@@ -92,18 +90,17 @@ fun SubscriptionsScreen(
                 }
             },
             confirmButton = {
-                Button(
+                AzPrimaryButton(
                     onClick = {
                         viewModel.clearPendingPayment()
                         viewModel.load()
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = PrimeBlue)
+                    }
                 ) {
                     Text("پرداخت انجام شد / بررسی وضعیت", color = Color.White)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { viewModel.clearPendingPayment() }) {
+                AzGhostButton(onClick = { viewModel.clearPendingPayment() }) {
                     Text("بستن", color = TextSecondary)
                 }
             }
@@ -292,7 +289,7 @@ fun SubscriptionsScreen(
                                             modifier = Modifier.fillMaxWidth()
                                         )
 
-                                        Button(
+                                        AzPrimaryButton(
                                             onClick = {
                                                 viewModel.buySelectedTier(
                                                     onOpenExternalUrl = { url ->
@@ -304,7 +301,6 @@ fun SubscriptionsScreen(
                                                 )
                                             },
                                             enabled = !state.isBuying,
-                                            colors = ButtonDefaults.buttonColors(containerColor = PrimeBlue),
                                             shape = RoundedCornerShape(10.dp),
                                             modifier = Modifier.fillMaxWidth().height(44.dp)
                                         ) {

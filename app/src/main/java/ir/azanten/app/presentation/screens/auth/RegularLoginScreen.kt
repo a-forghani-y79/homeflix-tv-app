@@ -25,6 +25,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.navigation.compose.hiltViewModel
+import ir.azanten.app.presentation.components.AzFocusableIconButton
+import ir.azanten.app.presentation.components.AzPrimaryButton
 import ir.azanten.app.presentation.theme.NetflixRed
 import ir.azanten.app.presentation.theme.PrimeBg
 import ir.azanten.app.presentation.theme.PrimeSurface
@@ -89,13 +91,11 @@ fun RegularLoginScreen(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onNavigateBack) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = "بازگشت",
-                    tint = TextPrimary
-                )
-            }
+            AzFocusableIconButton(
+                onClick = onNavigateBack,
+                icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                contentDescription = "بازگشت"
+            )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = "ورود با حساب کاربری یکپارچه (SSO)",
@@ -138,11 +138,8 @@ fun RegularLoginScreen(
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Medium
                         )
-                        Button(
-                            onClick = onNavigateBack,
-                            colors = ButtonDefaults.buttonColors(containerColor = NetflixRed)
-                        ) {
-                            Text(text = "بازگشت به انتخاب روش ورود", color = Color.White)
+                        AzPrimaryButton(onClick = onNavigateBack) {
+                            Text(text = "بازگشت به انتخاب روش ورود", color = Color.White, fontWeight = FontWeight.Bold)
                         }
                     }
                 }

@@ -19,6 +19,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
@@ -62,14 +63,18 @@ import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.trackselection.AdaptiveTrackSelection
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
-import ir.azanten.app.presentation.components.AzLoadingState
+import ir.azanten.app.BuildConfig
+import ir.azanten.app.presentation.components.*
 import ir.azanten.app.presentation.theme.*
 import ir.azanten.app.util.AzFormatters
 import ir.azanten.app.util.DeviceCapabilities
@@ -172,14 +177,11 @@ fun AzPlayerScreen(
                     Text("ویدیو در دسترس نیست", color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Text(state.message, color = TextSecondary, fontSize = 13.sp, textAlign = TextAlign.Center)
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Button(
-                            onClick = { viewModel.load(target) },
-                            colors = ButtonDefaults.buttonColors(containerColor = PrimeBlue)
-                        ) {
+                        AzPrimaryButton(onClick = { viewModel.load(target) }) {
                             Text("تلاش مجدد", color = Color.White, fontWeight = FontWeight.Bold)
                         }
-                        OutlinedButton(onClick = onNavigateBack) {
-                            Text("بازگشت", color = TextPrimary)
+                        AzSecondaryButton(onClick = onNavigateBack) {
+                            Text("بازگشت", color = TextPrimary, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -248,17 +250,18 @@ private fun LiveUpcomingOverlay(
         )
         Box(modifier = Modifier.fillMaxSize().background(PrimeBg.copy(alpha = 0.72f)))
 
-        IconButton(
+        AzFocusableIconButton(
             onClick = onBack,
+            icon = Icons.AutoMirrored.Filled.ArrowBack,
+            contentDescription = "بازگشت",
+            size = 42.dp,
+            shape = CircleShape,
+            containerColor = PrimeSurface.copy(alpha = 0.85f),
             modifier = Modifier
                 .statusBarsPadding()
                 .padding(16.dp)
                 .align(Alignment.TopStart)
-                .clip(CircleShape)
-                .background(PrimeSurface.copy(alpha = 0.85f))
-        ) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "بازگشت", tint = TextPrimary)
-        }
+        )
 
         Column(
             modifier = Modifier
@@ -320,21 +323,22 @@ private fun IframePlayerView(
             },
             modifier = Modifier.fillMaxSize()
         )
-        IconButton(
+        AzFocusableIconButton(
             onClick = onBack,
+            icon = Icons.AutoMirrored.Filled.ArrowBack,
+            contentDescription = "بازگشت",
+            size = 42.dp,
+            shape = CircleShape,
+            containerColor = Color.Black.copy(alpha = 0.65f),
             modifier = Modifier
                 .statusBarsPadding()
                 .padding(14.dp)
                 .align(Alignment.TopStart)
-                .clip(CircleShape)
-                .background(Color.Black.copy(alpha = 0.65f))
-        ) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "بازگشت", tint = Color.White)
-        }
+        )
     }
 }
 
-private fun buildMediaItem(url: String, playbackFormat: String?): MediaItem {
+private fun buildMediaItem(url: String, playbackFormat: String?, isLive: Boolean = false): MediaItem {
     val builder = MediaItem.Builder().setUri(url)
     val mimeType = when (playbackFormat?.uppercase()) {
         "HLS" -> MimeTypes.APPLICATION_M3U8
@@ -351,6 +355,15 @@ private fun buildMediaItem(url: String, playbackFormat: String?): MediaItem {
     }
     if (mimeType != null) {
         builder.setMimeType(mimeType)
+    }
+    if (isLive) {
+        builder.setLiveConfiguration(
+            MediaItem.LiveConfiguration.Builder()
+                .setTargetOffsetMs(6_000L)
+                .setMinPlaybackSpeed(0.96f)
+                .setMaxPlaybackSpeed(1.04f)
+                .build()
+        )
     }
     return builder.build()
 }
@@ -371,6 +384,7 @@ private fun ExoPlayerContent(
     val audioManager = remember(context) { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
     val maxVolume = remember(audioManager) { audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1) }
     val scope = rememberCoroutineScope()
+    val rootFocusRequester = remember { FocusRequester() }
     val playPauseFocusRequester = remember { FocusRequester() }
 
     var activeUrl by remember(state.streamUrl) { mutableStateOf(state.streamUrl) }
@@ -398,31 +412,49 @@ private fun ExoPlayerContent(
     var gestureHudEpoch by remember { mutableIntStateOf(0) }
     var showUnlockChip by remember { mutableStateOf(false) }
 
-    BackHandler(enabled = settingsTab != null || isLocked || (isTv && showControls)) {
+    BackHandler(enabled = settingsTab != null || isLocked || showControls) {
         when {
             settingsTab != null -> settingsTab = null
             isLocked -> showUnlockChip = true
-            isTv && showControls -> showControls = false
+            showControls -> showControls = false
         }
     }
 
     val trackSelector = remember(context) {
-        DefaultTrackSelector(context).apply {
+        val adaptiveFactory = AdaptiveTrackSelection.Factory(4_000, 10_000, 10_000, 0.75f)
+        DefaultTrackSelector(context, adaptiveFactory).apply {
             parameters = buildUponParameters()
+                .setViewportSizeToPhysicalDisplaySize(context, true)
                 .setAllowVideoMixedMimeTypeAdaptiveness(true)
                 .setAllowAudioMixedMimeTypeAdaptiveness(true)
                 .build()
         }
     }
 
-    val exoPlayer = remember(context, trackSelector) {
+    val exoPlayer = remember(context, trackSelector, state.isLive) {
         val lowRam = DeviceCapabilities.isLowRam(context)
-        val loadControl = DefaultLoadControl.Builder()
-            .setBufferDurationsMs(25_000, 90_000, 1_500, 4_000)
-            .setTargetBufferBytes(if (lowRam) 64 * 1024 * 1024 else 192 * 1024 * 1024)
-            .build()
+        val loadControl = if (state.isLive) {
+            DefaultLoadControl.Builder()
+                .setBufferDurationsMs(8_000, 20_000, 1_000, 2_500)
+                .setTargetBufferBytes(if (lowRam) 32 * 1024 * 1024 else 64 * 1024 * 1024)
+                .setBackBuffer(10_000, false)
+                .build()
+        } else {
+            DefaultLoadControl.Builder()
+                .setBufferDurationsMs(15_000, if (lowRam) 35_000 else 60_000, 1_250, 3_000)
+                .setTargetBufferBytes(if (lowRam) 32 * 1024 * 1024 else 96 * 1024 * 1024)
+                .setBackBuffer(if (lowRam) 10_000 else 20_000, false)
+                .build()
+        }
+
+        val httpFactory = DefaultHttpDataSource.Factory()
+            .setConnectTimeoutMs(10_000)
+            .setReadTimeoutMs(15_000)
+            .setAllowCrossProtocolRedirects(true)
+            .setUserAgent("AzAnten-Android/${BuildConfig.VERSION_NAME}")
 
         ExoPlayer.Builder(context)
+            .setMediaSourceFactory(DefaultMediaSourceFactory(context).setDataSourceFactory(httpFactory))
             .setTrackSelector(trackSelector)
             .setRenderersFactory(DefaultRenderersFactory(context).setEnableDecoderFallback(true))
             .setLoadControl(loadControl)
@@ -437,9 +469,11 @@ private fun ExoPlayerContent(
             .build()
     }
 
-    LaunchedEffect(activeUrl, activeFormat) {
+    LaunchedEffect(state.streamUrl, state.playbackFormat, state.isLive) {
         errorMsg = null
-        val item = buildMediaItem(activeUrl, activeFormat)
+        activeUrl = state.streamUrl
+        activeFormat = state.playbackFormat
+        val item = buildMediaItem(state.streamUrl, state.playbackFormat, state.isLive)
         exoPlayer.setMediaItem(item)
         if (!state.isLive && state.resumeSeconds > 0L) {
             exoPlayer.seekTo(state.resumeSeconds * 1000L)
@@ -488,7 +522,9 @@ private fun ExoPlayerContent(
                     scope.launch {
                         val refreshed = onRefreshStreamUrl()
                         if (refreshed != null && refreshed.first.isNotBlank()) {
-                            val freshItem = buildMediaItem(refreshed.first, refreshed.second ?: activeFormat)
+                            activeUrl = refreshed.first
+                            activeFormat = refreshed.second ?: activeFormat
+                            val freshItem = buildMediaItem(refreshed.first, activeFormat, state.isLive)
                             exoPlayer.setMediaItem(freshItem)
                             if (!state.isLive && resumeAtMs > 0) exoPlayer.seekTo(resumeAtMs)
                             exoPlayer.prepare()
@@ -512,13 +548,20 @@ private fun ExoPlayerContent(
         }
     }
 
-    // Progress + buffer ticker
-    LaunchedEffect(exoPlayer) {
-        while (true) {
-            positionMs = exoPlayer.currentPosition.coerceAtLeast(0L)
-            bufferedMs = exoPlayer.bufferedPosition.coerceAtLeast(0L)
-            durationMs = exoPlayer.duration.coerceAtLeast(0L)
-            delay(400)
+    // Progress + buffer ticker: avoid 400ms Compose recompositions while controls are hidden
+    LaunchedEffect(exoPlayer, showControls, isPlaying, state.isLive) {
+        if (showControls) {
+            while (true) {
+                positionMs = exoPlayer.currentPosition.coerceAtLeast(0L)
+                bufferedMs = exoPlayer.bufferedPosition.coerceAtLeast(0L)
+                durationMs = exoPlayer.duration.coerceAtLeast(0L)
+                delay(400)
+            }
+        } else if (isPlaying && !state.isLive) {
+            while (true) {
+                delay(15_000)
+                onSaveProgress(exoPlayer.currentPosition / 1000L, exoPlayer.duration / 1000L)
+            }
         }
     }
 
@@ -546,10 +589,11 @@ private fun ExoPlayerContent(
         }
     }
 
-    // Move TV focus to Play/Pause when controls open
-    LaunchedEffect(isTv, showControls, settingsTab) {
-        if (isTv && showControls && settingsTab == null) {
-            runCatching { playPauseFocusRequester.requestFocus() }
+    // Keep root container focused whenever overlay is hidden or locked so remote keys always reach Compose
+    LaunchedEffect(showControls, isLocked, settingsTab, errorMsg) {
+        if ((!showControls || isLocked) && settingsTab == null && errorMsg == null) {
+            delay(40)
+            runCatching { rootFocusRequester.requestFocus() }
         }
     }
 
@@ -576,11 +620,53 @@ private fun ExoPlayerContent(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black)
+            .focusRequester(rootFocusRequester)
+            .focusable()
             .onPreviewKeyEvent { keyEvent ->
-                if (!isTv || keyEvent.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                when (keyEvent.nativeKeyEvent.keyCode) {
+                if (keyEvent.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                val code = keyEvent.nativeKeyEvent.keyCode
+
+                if (isLocked) {
+                    return@onPreviewKeyEvent when (code) {
+                        KeyEvent.KEYCODE_DPAD_CENTER,
+                        KeyEvent.KEYCODE_ENTER,
+                        KeyEvent.KEYCODE_NUMPAD_ENTER -> {
+                            isLocked = false
+                            showUnlockChip = false
+                            showControls = true
+                            controlsEpoch++
+                            true
+                        }
+                        KeyEvent.KEYCODE_DPAD_UP,
+                        KeyEvent.KEYCODE_DPAD_DOWN,
+                        KeyEvent.KEYCODE_DPAD_LEFT,
+                        KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                            showUnlockChip = true
+                            true
+                        }
+                        KeyEvent.KEYCODE_BACK -> {
+                            showUnlockChip = true
+                            true
+                        }
+                        else -> false
+                    }
+                }
+
+                when (code) {
                     KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_SPACE -> {
                         if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play()
+                        showControls = true
+                        controlsEpoch++
+                        true
+                    }
+                    KeyEvent.KEYCODE_MEDIA_PLAY -> {
+                        exoPlayer.play()
+                        showControls = true
+                        controlsEpoch++
+                        true
+                    }
+                    KeyEvent.KEYCODE_MEDIA_PAUSE -> {
+                        exoPlayer.pause()
                         showControls = true
                         controlsEpoch++
                         true
@@ -593,31 +679,46 @@ private fun ExoPlayerContent(
                         seekRelative(-10_000L)
                         true
                     }
-                    KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> {
-                        if (!showControls) {
+                    KeyEvent.KEYCODE_DPAD_CENTER,
+                    KeyEvent.KEYCODE_ENTER,
+                    KeyEvent.KEYCODE_NUMPAD_ENTER -> {
+                        if (!showControls && settingsTab == null) {
+                            if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play()
                             showControls = true
                             controlsEpoch++
                             true
-                        } else false
+                        } else {
+                            controlsEpoch++
+                            false
+                        }
                     }
                     KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                        if (!showControls && !state.isLive) {
+                        if (!showControls && settingsTab == null && !state.isLive) {
                             seekRelative(10_000L)
                             true
-                        } else false
+                        } else {
+                            controlsEpoch++
+                            false
+                        }
                     }
                     KeyEvent.KEYCODE_DPAD_LEFT -> {
-                        if (!showControls && !state.isLive) {
+                        if (!showControls && settingsTab == null && !state.isLive) {
                             seekRelative(-10_000L)
                             true
-                        } else false
+                        } else {
+                            controlsEpoch++
+                            false
+                        }
                     }
                     KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> {
-                        if (!showControls) {
+                        if (!showControls && settingsTab == null) {
                             showControls = true
                             controlsEpoch++
                             true
-                        } else false
+                        } else {
+                            controlsEpoch++
+                            false
+                        }
                     }
                     KeyEvent.KEYCODE_BACK -> {
                         when {
@@ -731,6 +832,8 @@ private fun ExoPlayerContent(
                     player = exoPlayer
                     useController = false
                     keepScreenOn = true
+                    isFocusable = false
+                    isFocusableInTouchMode = false
                     resizeMode = resizeOption.mode
                     layoutParams = FrameLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
@@ -764,15 +867,14 @@ private fun ExoPlayerContent(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(errorMsg!!, color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                Button(
+                AzPrimaryButton(
                     onClick = {
                         errorMsg = null
                         exoPlayer.prepare()
                         exoPlayer.playWhenReady = true
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = PrimeBlue)
+                    }
                 ) {
-                    Text("تلاش مجدد", color = Color.White)
+                    Text("تلاش مجدد", color = Color.White, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -816,6 +918,10 @@ private fun ExoPlayerContent(
             enter = fadeIn(),
             exit = fadeOut()
         ) {
+            LaunchedEffect(Unit) {
+                delay(40)
+                runCatching { playPauseFocusRequester.requestFocus() }
+            }
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -868,46 +974,42 @@ private fun ExoPlayerContent(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         if (!state.isLive) {
-                            IconButton(
+                            AzFocusableIconButton(
                                 onClick = { seekRelative(-10_000L) },
-                                modifier = Modifier
-                                    .size(54.dp)
-                                    .clip(CircleShape)
-                                    .background(Color.Black.copy(alpha = 0.55f))
-                            ) {
-                                Icon(Icons.Default.Replay10, contentDescription = "-10s", tint = Color.White, modifier = Modifier.size(30.dp))
-                            }
+                                icon = Icons.Default.Replay10,
+                                contentDescription = "-10s",
+                                size = 54.dp,
+                                iconSize = 30.dp,
+                                shape = CircleShape,
+                                containerColor = Color.Black.copy(alpha = 0.55f)
+                            )
                         }
 
-                        IconButton(
+                        AzFocusableIconButton(
                             onClick = {
                                 if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play()
                                 controlsEpoch++
                             },
-                            modifier = Modifier
-                                .size(68.dp)
-                                .clip(CircleShape)
-                                .background(PrimeBlue)
-                                .focusRequester(playPauseFocusRequester)
-                        ) {
-                            Icon(
-                                imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                contentDescription = if (isPlaying) "توقف" else "پخش",
-                                tint = Color.White,
-                                modifier = Modifier.size(38.dp)
-                            )
-                        }
+                            icon = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                            contentDescription = if (isPlaying) "توقف" else "پخش",
+                            size = 68.dp,
+                            iconSize = 38.dp,
+                            shape = CircleShape,
+                            containerColor = PrimeBlue,
+                            focusedContainerColor = Color(0xFFE21B1B),
+                            modifier = Modifier.focusRequester(playPauseFocusRequester)
+                        )
 
                         if (!state.isLive) {
-                            IconButton(
+                            AzFocusableIconButton(
                                 onClick = { seekRelative(10_000L) },
-                                modifier = Modifier
-                                    .size(54.dp)
-                                    .clip(CircleShape)
-                                    .background(Color.Black.copy(alpha = 0.55f))
-                            ) {
-                                Icon(Icons.Default.Forward10, contentDescription = "+10s", tint = Color.White, modifier = Modifier.size(30.dp))
-                            }
+                                icon = Icons.Default.Forward10,
+                                contentDescription = "+10s",
+                                size = 54.dp,
+                                iconSize = 30.dp,
+                                shape = CircleShape,
+                                containerColor = Color.Black.copy(alpha = 0.55f)
+                            )
                         }
                     }
                 }
@@ -922,6 +1024,11 @@ private fun ExoPlayerContent(
                     onSeekCommit = { targetMs ->
                         exoPlayer.seekTo(targetMs)
                         positionMs = targetMs
+                        controlsEpoch++
+                    },
+                    onSeekRelative = { delta -> seekRelative(delta) },
+                    onTogglePlayPause = {
+                        if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play()
                         controlsEpoch++
                     },
                     onPlayNext = onPlayNext,

@@ -70,10 +70,19 @@ class AzPlayerViewModel @Inject constructor(
     private var currentTarget: AzPlayerTarget? = null
     private var livePollJob: Job? = null
     private var completionSent = false
+    @Volatile
+    private var latestStreamUrl: String? = null
+
+    fun updateActiveStreamUrl(url: String) {
+        if (url.isNotBlank()) {
+            latestStreamUrl = url
+        }
+    }
 
     fun load(target: AzPlayerTarget) {
         currentTarget = target
         completionSent = false
+        latestStreamUrl = null
         livePollJob?.cancel()
 
         viewModelScope.launch {
@@ -88,16 +97,20 @@ class AzPlayerViewModel @Inject constructor(
 
     private suspend fun loadMovie(target: AzPlayerTarget.Movie) {
         try {
-            val sub = repository.getMySubscription().getOrNull()
-            if (sub != null && sub.subscriptionRequired && !sub.subscribed) {
-                _uiState.value = AzPlayerUiState.SubscriptionRequired
-                return
-            }
-
             coroutineScope {
+                val subDef = async { repository.getMySubscription().getOrNull() }
                 val movieDef = async { repository.getMovieBySlug(target.slug).getOrNull() }
                 val filesDef = async { repository.getMovieVideoFiles(target.movieId).getOrNull().orEmpty() }
                 val localDef = async { repository.getLocalProgress("movie:${target.movieId}") }
+
+                val sub = subDef.await()
+                if (sub != null && sub.subscriptionRequired && !sub.subscribed) {
+                    movieDef.cancel()
+                    filesDef.cancel()
+                    localDef.cancel()
+                    _uiState.value = AzPlayerUiState.SubscriptionRequired
+                    return@coroutineScope
+                }
 
                 val movie = movieDef.await()
                 val files = filesDef.await()
@@ -111,10 +124,11 @@ class AzPlayerViewModel @Inject constructor(
                 val resume = target.resumeSeconds.takeIf { it > 0 }
                     ?: localDef.await()?.positionSeconds?.takeIf { it > 10 } ?: 0L
 
+                latestStreamUrl = best!!.url!!
                 _uiState.value = AzPlayerUiState.Ready(
                     title = movie?.title ?: target.slug,
                     subtitle = movie?.subTitle,
-                    streamUrl = best!!.url!!,
+                    streamUrl = best.url!!,
                     playbackFormat = best.playbackFormat,
                     isIframe = best.urlType == "IFRAME",
                     isLive = false,
@@ -132,13 +146,8 @@ class AzPlayerViewModel @Inject constructor(
 
     private suspend fun loadEpisode(target: AzPlayerTarget.Episode) {
         try {
-            val sub = repository.getMySubscription().getOrNull()
-            if (sub != null && sub.subscriptionRequired && !sub.subscribed) {
-                _uiState.value = AzPlayerUiState.SubscriptionRequired
-                return
-            }
-
             coroutineScope {
+                val subDef = async { repository.getMySubscription().getOrNull() }
                 val seriesDef = async { repository.getSeriesBySlug(target.seriesSlug).getOrNull() }
                 val epDef = async {
                     repository.getEpisodeDetail(target.seriesSlug, target.seasonId, target.episodeId).getOrNull()
@@ -148,6 +157,16 @@ class AzPlayerViewModel @Inject constructor(
                         .getOrNull().orEmpty()
                 }
                 val localDef = async { repository.getLocalProgress("episode:${target.episodeId}") }
+
+                val sub = subDef.await()
+                if (sub != null && sub.subscriptionRequired && !sub.subscribed) {
+                    seriesDef.cancel()
+                    epDef.cancel()
+                    filesDef.cancel()
+                    localDef.cancel()
+                    _uiState.value = AzPlayerUiState.SubscriptionRequired
+                    return@coroutineScope
+                }
 
                 val series = seriesDef.await()
                 val ep = epDef.await()
@@ -169,10 +188,11 @@ class AzPlayerViewModel @Inject constructor(
                 val resume = target.resumeSeconds.takeIf { it > 0 }
                     ?: localDef.await()?.positionSeconds?.takeIf { it > 10 } ?: 0L
 
+                latestStreamUrl = best!!.url!!
                 _uiState.value = AzPlayerUiState.Ready(
                     title = series?.title ?: target.seriesSlug,
                     subtitle = ep?.title ?: "قسمت",
-                    streamUrl = best!!.url!!,
+                    streamUrl = best.url!!,
                     playbackFormat = best.playbackFormat,
                     isIframe = best.urlType == "IFRAME",
                     isLive = false,
@@ -261,6 +281,7 @@ class AzPlayerViewModel @Inject constructor(
         }
         val best = repository.pickBestVideoFile(files) ?: return null
         val url = best.url?.takeIf { it.isNotBlank() } ?: return null
+        latestStreamUrl = url
         return url to best.playbackFormat
     }
 
@@ -300,7 +321,8 @@ class AzPlayerViewModel @Inject constructor(
         completionSent = true
 
         viewModelScope.launch {
-            val uri = runCatching { Uri.parse(state.streamUrl) }.getOrNull() ?: return@launch
+            val streamUrl = latestStreamUrl ?: state.streamUrl
+            val uri = runCatching { Uri.parse(streamUrl) }.getOrNull() ?: return@launch
             val token = uri.getQueryParameter("token") ?: return@launch
             if (state.seriesSlug == null) {
                 repository.completeMovie(state.mediaId, token)

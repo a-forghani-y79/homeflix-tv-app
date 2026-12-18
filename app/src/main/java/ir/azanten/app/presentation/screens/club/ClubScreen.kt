@@ -28,9 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
-import ir.azanten.app.presentation.components.AzAppScaffold
-import ir.azanten.app.presentation.components.AzErrorState
-import ir.azanten.app.presentation.components.AzLoadingState
+import ir.azanten.app.presentation.components.*
 import ir.azanten.app.presentation.navigation.Screen
 import ir.azanten.app.presentation.theme.*
 import ir.azanten.app.util.AzFormatters
@@ -123,13 +121,12 @@ fun ClubScreen(
 
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         if (data.shareUrl.isNotBlank()) {
-                                            Button(
+                                            AzPrimaryButton(
                                                 onClick = {
                                                     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                                                     clipboard.setPrimaryClip(ClipData.newPlainText("AzAnten Referral", data.shareUrl))
                                                     copied = true
                                                 },
-                                                colors = ButtonDefaults.buttonColors(containerColor = PrimeBlue),
                                                 shape = RoundedCornerShape(10.dp),
                                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                                             ) {
@@ -139,7 +136,7 @@ fun ClubScreen(
                                             }
 
                                             if (isPhone) {
-                                                OutlinedButton(
+                                                AzSecondaryButton(
                                                     onClick = {
                                                         val send = Intent(Intent.ACTION_SEND).apply {
                                                             type = "text/plain"
@@ -245,12 +242,10 @@ fun ClubScreen(
                                         Text("دریافت شده ✓", color = SuccessGreen, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                                     }
                                     canClaim -> {
-                                        Button(
+                                        AzPrimaryButton(
                                             onClick = { viewModel.claimMission(mission.id) },
-                                            colors = ButtonDefaults.buttonColors(containerColor = SuccessGreen),
-                                            modifier = Modifier
-                                                .onFocusChanged { isFocused = it.isFocused }
-                                                .focusable()
+                                            containerColor = SuccessGreen,
+                                            focusedContainerColor = Color(0xFF34C759)
                                         ) {
                                             Text("دریافت پاداش", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                                         }

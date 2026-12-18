@@ -41,6 +41,10 @@ object ServerConfig {
      * Call from Application.onCreate on a background thread.
      */
     fun probe() {
+        if (LOCAL == REMOTE) {
+            activate(LOCAL)
+            return
+        }
         val client = OkHttpClient.Builder()
             .connectTimeout(2500, TimeUnit.MILLISECONDS)
             .readTimeout(2500, TimeUnit.MILLISECONDS)

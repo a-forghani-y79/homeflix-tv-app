@@ -29,9 +29,20 @@ android {
         applicationId = "ir.azanten.app"
         minSdk = 23
         targetSdk = 36
-        versionCode = 2
-        versionName = "2.0"
+        versionCode = 8
+        versionName = "2.2.4"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    applicationVariants.all {
+        val flavor = flavorName.ifBlank { "universal" }
+        val verName = versionName
+        val verCode = versionCode
+        val buildName = buildType.name
+        outputs.all {
+            val outImpl = this as? com.android.build.gradle.internal.api.BaseVariantOutputImpl
+            outImpl?.outputFileName = "azanten-${flavor}-v${verName}-c${verCode}-${buildName}.apk"
+        }
     }
 
     signingConfigs {
@@ -56,7 +67,8 @@ android {
         }
         release {
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -100,6 +112,21 @@ android {
         compose = true
         buildConfig = true
     }
+    androidResources {
+        localeFilters += listOf("en", "fa")
+    }
+    packaging {
+        resources {
+            excludes += setOf(
+                "META-INF/LICENSE*",
+                "META-INF/NOTICE*",
+                "META-INF/AL2.0",
+                "META-INF/LGPL2.1",
+                "META-INF/*.kotlin_module",
+                "DebugProbesKt.bin"
+            )
+        }
+    }
     composeOptions {
         kotlinCompilerExtensionVersion = "1.5.15"
     }
@@ -110,9 +137,8 @@ dependencies {
     implementation(libs.androidx.leanback)
     implementation(libs.androidx.appcompat)
     implementation(libs.material)
-    implementation(libs.kotlinx.serialization.json)
 
-    // All dependencies from your old project:
+    // Compose & TV UI
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
@@ -121,9 +147,6 @@ dependencies {
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.tv.foundation)
     implementation(libs.androidx.tv.material)
-    implementation(libs.androidx.leanback.preference)
-    implementation(libs.androidx.navigation.fragment.ktx)
-    implementation(libs.androidx.navigation.ui.ktx)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
@@ -137,15 +160,10 @@ dependencies {
     implementation(libs.loggingInterceptor)
     implementation(libs.gson)
     implementation(libs.coil.compose)
-    implementation(libs.coil.gif)
     implementation(libs.androidx.media3.exoplayer)
-    implementation(libs.androidx.media3.exoplayer.dash)
     implementation(libs.androidx.media3.exoplayer.hls)
     implementation(libs.androidx.media3.ui)
     implementation(libs.androidx.media3.session)
-    implementation(libs.androidx.room.runtime)
-    implementation(libs.androidx.room.ktx)
-    ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.zxing.core)
     testImplementation(libs.junit)

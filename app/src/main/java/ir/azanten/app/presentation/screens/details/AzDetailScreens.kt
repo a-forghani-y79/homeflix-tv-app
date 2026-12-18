@@ -37,8 +37,7 @@ import coil.compose.AsyncImage
 import ir.azanten.app.data.remote.dto.AzEpisodeDto
 import ir.azanten.app.data.remote.dto.AzGenreDto
 import ir.azanten.app.data.remote.dto.AzTagDto
-import ir.azanten.app.presentation.components.AzErrorState
-import ir.azanten.app.presentation.components.AzLoadingState
+import ir.azanten.app.presentation.components.*
 import ir.azanten.app.presentation.theme.*
 import ir.azanten.app.util.AzFormatters
 import ir.azanten.app.util.DeviceCapabilities
@@ -130,10 +129,8 @@ fun AzMovieDetailScreen(
                                         Text("بزودی", color = RatingGold, fontWeight = FontWeight.Bold)
                                     }
                                 } else {
-                                    Button(
+                                    AzPrimaryButton(
                                         onClick = { onPlayMovie(movie.id, movie.slug, resumeSec) },
-                                        colors = ButtonDefaults.buttonColors(containerColor = PrimeBlue),
-                                        shape = RoundedCornerShape(12.dp),
                                         modifier = Modifier
                                             .height(48.dp)
                                             .focusRequester(primaryFocus)
@@ -154,11 +151,10 @@ fun AzMovieDetailScreen(
                                     onClick = { viewModel.toggleSave() }
                                 )
 
-                                OutlinedButton(
+                                AzSecondaryButton(
                                     onClick = {
                                         shareAzAntenLink(context, movie.title, "/movies/${movie.slug}", state.referralCode)
                                     },
-                                    shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier.height(48.dp)
                                 ) {
                                     Icon(Icons.Default.Share, contentDescription = null, tint = TextPrimary, modifier = Modifier.size(18.dp))
@@ -245,10 +241,8 @@ fun AzSeriesDetailScreen(
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 if (firstPlayable != null && seasons.isNotEmpty()) {
-                                    Button(
+                                    AzPrimaryButton(
                                         onClick = { onPlayEpisode(series.slug, seasons.first().id, firstPlayable.id) },
-                                        colors = ButtonDefaults.buttonColors(containerColor = PrimeBlue),
-                                        shape = RoundedCornerShape(12.dp),
                                         modifier = Modifier.height(48.dp)
                                     ) {
                                         Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White)
@@ -263,11 +257,10 @@ fun AzSeriesDetailScreen(
                                     onClick = { viewModel.toggleSave() }
                                 )
 
-                                OutlinedButton(
+                                AzSecondaryButton(
                                     onClick = {
                                         shareAzAntenLink(context, series.title, "/serieses/${series.slug}", state.referralCode)
                                     },
-                                    shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier.height(48.dp)
                                 ) {
                                     Icon(Icons.Default.Share, contentDescription = null, tint = TextPrimary, modifier = Modifier.size(18.dp))
@@ -293,7 +286,7 @@ fun AzSeriesDetailScreen(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     seasons.forEachIndexed { idx, season ->
-                                        FilterChip(
+                                        AzFocusableFilterChip(
                                             selected = idx == state.selectedSeasonIndex,
                                             onClick = { viewModel.selectSeason(idx) },
                                             label = {
@@ -302,13 +295,7 @@ fun AzSeriesDetailScreen(
                                                     fontSize = 12.sp,
                                                     fontWeight = FontWeight.Bold
                                                 )
-                                            },
-                                            colors = FilterChipDefaults.filterChipColors(
-                                                selectedContainerColor = PrimeBlue,
-                                                selectedLabelColor = Color.White,
-                                                containerColor = PrimeSurface,
-                                                labelColor = TextSecondary
-                                            )
+                                            }
                                         )
                                     }
                                 }
@@ -380,10 +367,8 @@ fun AzLiveDetailScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Button(
+                                AzPrimaryButton(
                                     onClick = { onPlayLive(live.slug) },
-                                    colors = ButtonDefaults.buttonColors(containerColor = PrimeBlue),
-                                    shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier.height(48.dp)
                                 ) {
                                     Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White)
@@ -451,17 +436,17 @@ private fun DetailHeroBanner(
                 )
         )
 
-        IconButton(
+        AzFocusableIconButton(
             onClick = onBack,
+            icon = Icons.AutoMirrored.Filled.ArrowBack,
+            contentDescription = "بازگشت",
+            size = 42.dp,
+            containerColor = PrimeBgDeep.copy(alpha = 0.78f),
             modifier = Modifier
                 .statusBarsPadding()
                 .padding(14.dp)
                 .align(Alignment.TopStart)
-                .clip(RoundedCornerShape(12.dp))
-                .background(PrimeBgDeep.copy(alpha = 0.75f))
-        ) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "بازگشت", tint = TextPrimary)
-        }
+        )
 
         val ageText = AzFormatters.formatAgeClass(ageClass)
         if (ageText.isNotEmpty()) {
@@ -542,13 +527,11 @@ private fun SaveActionButton(
     loading: Boolean,
     onClick: () -> Unit
 ) {
-    OutlinedButton(
+    AzSecondaryButton(
         onClick = onClick,
         enabled = !loading,
-        shape = RoundedCornerShape(12.dp),
-        colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = if (isSaved) PrimeBlue.copy(alpha = 0.18f) else PrimeSurface
-        ),
+        containerColor = if (isSaved) PrimeBlue.copy(alpha = 0.18f) else PrimeSurface,
+        focusedContainerColor = if (isSaved) PrimeBlue.copy(alpha = 0.32f) else AzSurfaceElevated,
         modifier = Modifier.height(48.dp)
     ) {
         Icon(

@@ -5,6 +5,7 @@ import coil.ImageLoader
 import coil.disk.DiskCache
 import coil.memory.MemoryCache
 import coil.request.CachePolicy
+import okhttp3.ConnectionPool
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
@@ -16,6 +17,7 @@ import java.util.concurrent.TimeUnit
 object ImageCache {
 
     private var imageLoader: ImageLoader? = null
+    private val sharedPool = ConnectionPool(8, 5, TimeUnit.MINUTES)
 
     fun getImageLoader(context: Context): ImageLoader {
         return imageLoader ?: createImageLoader(context).also { imageLoader = it }
@@ -39,9 +41,10 @@ object ImageCache {
             }
             .okHttpClient {
                 OkHttpClient.Builder()
-                    .connectTimeout(30, TimeUnit.SECONDS)
-                    .readTimeout(30, TimeUnit.SECONDS)
-                    .writeTimeout(30, TimeUnit.SECONDS)
+                    .connectionPool(sharedPool)
+                    .connectTimeout(15, TimeUnit.SECONDS)
+                    .readTimeout(20, TimeUnit.SECONDS)
+                    .writeTimeout(20, TimeUnit.SECONDS)
                     .build()
             }
             .memoryCachePolicy(CachePolicy.ENABLED)

@@ -26,9 +26,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import ir.azanten.app.data.remote.dto.AzMediaCardItem
 import ir.azanten.app.data.remote.dto.AzMediaKind
-import ir.azanten.app.presentation.components.AzAppScaffold
-import ir.azanten.app.presentation.components.AzLoadingState
-import ir.azanten.app.presentation.components.AzPosterCard
+import ir.azanten.app.presentation.components.*
 import ir.azanten.app.presentation.navigation.Screen
 import ir.azanten.app.presentation.screens.browse.BrowseTypeFilter
 import ir.azanten.app.presentation.theme.*
@@ -74,9 +72,14 @@ fun AzSearchScreen(
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = PrimeBlue) },
                 trailingIcon = {
                     if (state.query.isNotEmpty()) {
-                        IconButton(onClick = { viewModel.onQueryChanged("") }) {
-                            Icon(Icons.Default.Clear, contentDescription = "پاک کردن", tint = TextSecondary)
-                        }
+                        AzFocusableIconButton(
+                            onClick = { viewModel.onQueryChanged("") },
+                            icon = Icons.Default.Clear,
+                            contentDescription = "پاک کردن",
+                            iconTint = TextSecondary,
+                            size = 34.dp,
+                            containerColor = Color.Transparent
+                        )
                     }
                 },
                 singleLine = true,
@@ -107,16 +110,10 @@ fun AzSearchScreen(
                 )
                 tabs.forEach { (tab, count) ->
                     val countSuffix = if (state.query.isNotBlank()) " (${AzFormatters.toFaDigits(count)})" else ""
-                    FilterChip(
+                    AzFocusableFilterChip(
                         selected = state.activeTab == tab,
                         onClick = { viewModel.setTab(tab) },
-                        label = { Text("${tab.label}$countSuffix", fontSize = 12.sp, fontWeight = FontWeight.Bold) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = PrimeBlue,
-                            selectedLabelColor = Color.White,
-                            containerColor = PrimeSurface,
-                            labelColor = TextSecondary
-                        )
+                        label = { Text("${tab.label}$countSuffix", fontSize = 12.sp, fontWeight = FontWeight.Bold) }
                     )
                 }
             }

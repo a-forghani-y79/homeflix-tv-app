@@ -1,5 +1,6 @@
 package ir.azanten.app.presentation.screens.player
 
+import android.view.KeyEvent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -8,9 +9,11 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -26,9 +29,15 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -40,6 +49,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.TrackGroup
 import androidx.media3.ui.AspectRatioFrameLayout
+import ir.azanten.app.presentation.components.AzFocusableIconButton
+import ir.azanten.app.presentation.components.AzPrimaryButton
+import ir.azanten.app.presentation.components.rememberAzActiveState
 import ir.azanten.app.presentation.theme.*
 import kotlin.math.roundToInt
 
@@ -170,15 +182,14 @@ internal fun PlayerTopBar(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.weight(1f)
         ) {
-            IconButton(
+            AzFocusableIconButton(
                 onClick = onBack,
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.45f))
-            ) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "بازگشت", tint = Color.White)
-            }
+                icon = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = "بازگشت",
+                size = 40.dp,
+                shape = CircleShape,
+                containerColor = Color.Black.copy(alpha = 0.48f)
+            )
 
             Column(modifier = Modifier.weight(1f, fill = false)) {
                 Text(
@@ -245,15 +256,15 @@ internal fun PlayerTopBar(
                 onClick = onCycleResize
             )
 
-            IconButton(
+            AzFocusableIconButton(
                 onClick = onToggleLock,
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.45f))
-            ) {
-                Icon(Icons.Default.LockOpen, contentDescription = "قفل صفحه", tint = Color.White, modifier = Modifier.size(18.dp))
-            }
+                icon = Icons.Default.LockOpen,
+                contentDescription = "قفل صفحه",
+                size = 38.dp,
+                iconSize = 18.dp,
+                shape = CircleShape,
+                containerColor = Color.Black.copy(alpha = 0.48f)
+            )
         }
     }
 }
@@ -264,12 +275,20 @@ private fun PlayerActionChip(
     label: String,
     onClick: () -> Unit
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val active by rememberAzActiveState(interactionSource)
+
     Row(
         modifier = Modifier
+            .graphicsLayer(scaleX = if (active) 1.05f else 1f, scaleY = if (active) 1.05f else 1f)
             .clip(RoundedCornerShape(999.dp))
-            .background(Color.Black.copy(alpha = 0.48f))
-            .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(999.dp))
-            .clickable(onClick = onClick)
+            .background(if (active) PrimeBlue.copy(alpha = 0.85f) else Color.Black.copy(alpha = 0.48f))
+            .border(
+                width = if (active) 2.dp else 1.dp,
+                color = if (active) Color.White else Color.White.copy(alpha = 0.16f),
+                shape = RoundedCornerShape(999.dp)
+            )
+            .clickable(interactionSource = interactionSource, indication = ripple(), onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp)
@@ -288,6 +307,8 @@ internal fun SmoothPlayerSeekBar(
     showNextEpisode: Boolean,
     onScrubStart: () -> Unit,
     onSeekCommit: (Long) -> Unit,
+    onSeekRelative: (Long) -> Unit = {},
+    onTogglePlayPause: () -> Unit = {},
     onPlayNext: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -309,7 +330,10 @@ internal fun SmoothPlayerSeekBar(
     var isScrubbing by remember { mutableStateOf(false) }
     var scrubMs by remember { mutableLongStateOf(positionMs) }
     var barWidthPx by remember { mutableIntStateOf(1) }
+    val seekInteractionSource = remember { MutableInteractionSource() }
+    val isSeekActive by rememberAzActiveState(seekInteractionSource)
 
+    val highlightBar = isScrubbing || isSeekActive
     val displayedPosMs = if (isScrubbing) scrubMs else positionMs
     val progressFraction = (displayedPosMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
     val bufferedFraction = (bufferedMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
@@ -321,7 +345,7 @@ internal fun SmoothPlayerSeekBar(
                 .navigationBarsPadding()
                 .padding(horizontal = 20.dp, vertical = 14.dp)
         ) {
-            if (isScrubbing) {
+            if (highlightBar) {
                 Box(modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
                     Box(
                         modifier = Modifier
@@ -332,7 +356,7 @@ internal fun SmoothPlayerSeekBar(
                             }
                             .clip(RoundedCornerShape(8.dp))
                             .background(PrimeSurface.copy(alpha = 0.95f))
-                            .border(1.dp, PrimeBlue, RoundedCornerShape(8.dp))
+                            .border(1.5.dp, if (isSeekActive) Color.White else PrimeBlue, RoundedCornerShape(8.dp))
                             .padding(horizontal = 10.dp, vertical = 4.dp)
                     ) {
                         Text(
@@ -348,7 +372,28 @@ internal fun SmoothPlayerSeekBar(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(30.dp)
+                    .height(34.dp)
+                    .focusable(interactionSource = seekInteractionSource)
+                    .onPreviewKeyEvent { keyEvent ->
+                        if (keyEvent.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                        when (keyEvent.nativeKeyEvent.keyCode) {
+                            KeyEvent.KEYCODE_DPAD_LEFT -> {
+                                onSeekRelative(-10_000L)
+                                true
+                            }
+                            KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                                onSeekRelative(10_000L)
+                                true
+                            }
+                            KeyEvent.KEYCODE_DPAD_CENTER,
+                            KeyEvent.KEYCODE_ENTER,
+                            KeyEvent.KEYCODE_NUMPAD_ENTER -> {
+                                onTogglePlayPause()
+                                true
+                            }
+                            else -> false
+                        }
+                    }
                     .onSizeChanged { barWidthPx = it.width.coerceAtLeast(1) }
                     .pointerInput(durationMs) {
                         detectTapGestures { offset ->
@@ -386,9 +431,13 @@ internal fun SmoothPlayerSeekBar(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(if (isScrubbing) 6.dp else 4.dp)
+                        .height(if (highlightBar) 7.dp else 4.dp)
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.25f))
+                        .background(Color.White.copy(alpha = if (highlightBar) 0.38f else 0.25f))
+                        .then(
+                            if (isSeekActive) Modifier.border(1.dp, Color.White.copy(alpha = 0.65f), CircleShape)
+                            else Modifier
+                        )
                 ) {
                     // Buffered fraction
                     Box(
@@ -409,18 +458,18 @@ internal fun SmoothPlayerSeekBar(
                 }
 
                 // Thumb
-                val thumbSize = if (isScrubbing) 18.dp else 13.dp
+                val thumbSize = if (highlightBar) 20.dp else 13.dp
                 Box(
                     modifier = Modifier
                         .offset {
-                            val thumbPx = if (isScrubbing) 18f else 13f
+                            val thumbPx = if (highlightBar) 20f else 13f
                             val x = (barWidthPx * progressFraction - thumbPx).coerceIn(0f, (barWidthPx - thumbPx * 2).coerceAtLeast(0f))
                             IntOffset(x.roundToInt(), 0)
                         }
                         .size(thumbSize)
                         .clip(CircleShape)
                         .background(Color.White)
-                        .border(2.dp, PrimeBlue, CircleShape)
+                        .border(2.5.dp, if (isSeekActive) Color.White else PrimeBlue, CircleShape)
                 )
             }
 
@@ -456,9 +505,8 @@ internal fun SmoothPlayerSeekBar(
 
 @Composable
 private fun NextEpisodeButton(onPlayNext: () -> Unit) {
-    Button(
+    AzPrimaryButton(
         onClick = onPlayNext,
-        colors = ButtonDefaults.buttonColors(containerColor = PrimeBlue),
         shape = RoundedCornerShape(10.dp),
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
     ) {
@@ -485,6 +533,12 @@ internal fun PlayerSettingsPanel(
     onDismiss: () -> Unit
 ) {
     var selectedTab by remember(initialTab) { mutableStateOf(initialTab) }
+    val closeFocusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(40)
+        runCatching { closeFocusRequester.requestFocus() }
+    }
 
     Box(
         modifier = Modifier
@@ -532,9 +586,16 @@ internal fun PlayerSettingsPanel(
                         }
                     }
                 }
-                IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
-                    Icon(Icons.Default.Close, contentDescription = "بستن", tint = TextSecondary, modifier = Modifier.size(18.dp))
-                }
+                AzFocusableIconButton(
+                    onClick = onDismiss,
+                    icon = Icons.Default.Close,
+                    contentDescription = "بستن",
+                    size = 34.dp,
+                    iconSize = 18.dp,
+                    iconTint = TextSecondary,
+                    containerColor = PrimeSurfaceHigh,
+                    modifier = Modifier.focusRequester(closeFocusRequester)
+                )
             }
 
             Column(
@@ -629,40 +690,62 @@ internal fun PlayerSettingsPanel(
 
 @Composable
 private fun SettingsTabChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val active by rememberAzActiveState(interactionSource)
+
     Box(
         modifier = Modifier
+            .graphicsLayer(scaleX = if (active) 1.04f else 1f, scaleY = if (active) 1.04f else 1f)
             .clip(RoundedCornerShape(10.dp))
-            .background(if (selected) PrimeBlue else PrimeSurfaceHigh)
-            .clickable(onClick = onClick)
+            .background(if (selected) PrimeBlue else if (active) AzSurfaceElevated else PrimeSurfaceHigh)
+            .border(
+                width = if (active) 2.dp else 1.dp,
+                color = if (active) Color.White else Color.Transparent,
+                shape = RoundedCornerShape(10.dp)
+            )
+            .clickable(interactionSource = interactionSource, indication = ripple(), onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 7.dp)
     ) {
         Text(
             text = label,
-            color = if (selected) Color.White else TextSecondary,
+            color = if (selected || active) Color.White else TextSecondary,
             fontSize = 12.sp,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+            fontWeight = if (selected || active) FontWeight.Bold else FontWeight.Medium
         )
     }
 }
 
 @Composable
 private fun SettingsOptionRow(label: String, selected: Boolean, onClick: () -> Unit) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val active by rememberAzActiveState(interactionSource)
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(if (selected) PrimeBlue.copy(alpha = 0.18f) else PrimeSurfaceHigh.copy(alpha = 0.5f))
-            .border(1.dp, if (selected) PrimeBlue else Color.Transparent, RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
+            .background(
+                when {
+                    selected -> PrimeBlue.copy(alpha = 0.22f)
+                    active -> AzSurfaceElevated
+                    else -> PrimeSurfaceHigh.copy(alpha = 0.5f)
+                }
+            )
+            .border(
+                width = if (active) 2.dp else 1.dp,
+                color = if (active) Color.White else if (selected) PrimeBlue else Color.Transparent,
+                shape = RoundedCornerShape(12.dp)
+            )
+            .clickable(interactionSource = interactionSource, indication = ripple(), onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 11.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = label,
-            color = if (selected) Color.White else TextSecondary,
+            color = if (selected || active) Color.White else TextSecondary,
             fontSize = 13.sp,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
+            fontWeight = if (selected || active) FontWeight.Bold else FontWeight.Normal
         )
         if (selected) {
             Icon(Icons.Default.Check, contentDescription = null, tint = PrimeBlue, modifier = Modifier.size(18.dp))

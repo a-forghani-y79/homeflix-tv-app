@@ -1,5 +1,6 @@
 package ir.azanten.app.presentation.screens.auth
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -24,10 +25,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ir.azanten.app.R
 import ir.azanten.app.presentation.theme.*
 import ir.azanten.app.util.DeviceCapabilities
 
@@ -67,10 +70,16 @@ fun LoginChoiceScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = if (isPhone) 20.dp else 32.dp, vertical = 24.dp)
         ) {
+            Image(
+                painter = painterResource(id = R.drawable.az_anten_logo),
+                contentDescription = "آذآنتن",
+                modifier = Modifier.size(if (isPhone) 68.dp else 82.dp)
+            )
+            Spacer(modifier = Modifier.height(10.dp))
             Text(
                 text = "آذآنتن",
                 color = NetflixRed,
-                fontSize = if (isPhone) 36.sp else 44.sp,
+                fontSize = if (isPhone) 32.sp else 40.sp,
                 fontWeight = FontWeight.ExtraBold
             )
 

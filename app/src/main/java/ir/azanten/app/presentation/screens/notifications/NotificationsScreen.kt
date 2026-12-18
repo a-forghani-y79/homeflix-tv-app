@@ -22,9 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
-import ir.azanten.app.presentation.components.AzAppScaffold
-import ir.azanten.app.presentation.components.AzErrorState
-import ir.azanten.app.presentation.components.AzLoadingState
+import ir.azanten.app.presentation.components.*
 import ir.azanten.app.presentation.navigation.Screen
 import ir.azanten.app.presentation.theme.*
 
@@ -60,7 +58,10 @@ fun NotificationsScreen(
 
                 val hasUnread = (uiState as? NotificationsUiState.Success)?.notifications?.any { !it.seen } == true
                 if (hasUnread) {
-                    TextButton(onClick = { viewModel.markAllSeen() }) {
+                    AzGhostButton(
+                        onClick = { viewModel.markAllSeen() },
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                    ) {
                         Icon(Icons.Default.DoneAll, contentDescription = null, tint = AzPrimaryLight, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
                         Text("همه خوانده شد", color = AzPrimaryLight, fontSize = 12.sp, fontWeight = FontWeight.Bold)

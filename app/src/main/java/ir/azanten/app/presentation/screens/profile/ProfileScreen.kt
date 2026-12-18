@@ -31,8 +31,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModelStoreOwner
 import ir.azanten.app.BuildConfig
-import ir.azanten.app.presentation.components.AzAppScaffold
-import ir.azanten.app.presentation.components.AzLoadingState
+import ir.azanten.app.presentation.components.*
 import ir.azanten.app.presentation.navigation.Screen
 import ir.azanten.app.presentation.theme.*
 import ir.azanten.app.presentation.update.AppUpdateViewModel
@@ -80,16 +79,15 @@ fun ProfileScreen(
                 }
             },
             confirmButton = {
-                Button(
+                AzPrimaryButton(
                     onClick = { viewModel.confirmSwitchProfile(otp) },
-                    enabled = otp.length == 6 && !state.actionBusy,
-                    colors = ButtonDefaults.buttonColors(containerColor = PrimeBlue)
+                    enabled = otp.length == 6 && !state.actionBusy
                 ) {
                     Text("تایید و تغییر", color = Color.White, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { viewModel.dismissOtpDialog() }) {
+                AzGhostButton(onClick = { viewModel.dismissOtpDialog() }) {
                     Text("انصراف", color = TextSecondary)
                 }
             }
@@ -133,32 +131,26 @@ fun ProfileScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         options.forEach { (label, value) ->
-                            FilterChip(
+                            AzFocusableFilterChip(
                                 selected = selectedAge == value,
                                 onClick = { selectedAge = value },
                                 label = { Text(label, fontSize = 12.sp) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = PrimeBlue,
-                                    selectedLabelColor = Color.White,
-                                    containerColor = PrimeSurfaceHigh,
-                                    labelColor = TextSecondary
-                                )
+                                containerColor = PrimeSurfaceHigh
                             )
                         }
                     }
                 }
             },
             confirmButton = {
-                Button(
+                AzPrimaryButton(
                     onClick = { viewModel.createProfile(name, selectedAge) },
-                    enabled = name.isNotBlank() && !state.actionBusy,
-                    colors = ButtonDefaults.buttonColors(containerColor = PrimeBlue)
+                    enabled = name.isNotBlank() && !state.actionBusy
                 ) {
                     Text("ایجاد پروفایل", color = Color.White, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { viewModel.dismissCreateDialog() }) {
+                AzGhostButton(onClick = { viewModel.dismissCreateDialog() }) {
                     Text("انصراف", color = TextSecondary)
                 }
             }
@@ -218,14 +210,16 @@ fun ProfileScreen(
                             }
                         }
 
-                        Button(
+                        AzPrimaryButton(
                             onClick = { viewModel.logout(onLoggedOut) },
-                            colors = ButtonDefaults.buttonColors(containerColor = ErrorRed.copy(alpha = 0.2f)),
-                            shape = RoundedCornerShape(10.dp)
+                            containerColor = ErrorRed.copy(alpha = 0.25f),
+                            focusedContainerColor = ErrorRed,
+                            shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
                         ) {
-                            Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, tint = ErrorRed, modifier = Modifier.size(18.dp))
+                            Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("خروج", color = ErrorRed, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Text("خروج", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         }
                     }
                 }
@@ -282,7 +276,10 @@ fun ProfileScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text("پروفایل‌های تماشا", color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                        TextButton(onClick = { viewModel.openCreateDialog() }) {
+                        AzGhostButton(
+                            onClick = { viewModel.openCreateDialog() },
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                        ) {
                             Icon(Icons.Default.Add, contentDescription = null, tint = AzPrimaryLight, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(4.dp))
                             Text("افزودن پروفایل", color = AzPrimaryLight, fontWeight = FontWeight.Bold, fontSize = 12.sp)

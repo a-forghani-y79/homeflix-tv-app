@@ -100,10 +100,8 @@ fun MyListScreen(
                                 textAlign = TextAlign.Center
                             )
                             Spacer(Modifier.height(16.dp))
-                            Button(
-                                onClick = { onNavigate(Screen.Browse.route) },
-                                colors = ButtonDefaults.buttonColors(containerColor = PrimeBlue),
-                                shape = RoundedCornerShape(12.dp)
+                            AzPrimaryButton(
+                                onClick = { onNavigate(Screen.Browse.route) }
                             ) {
                                 Text("مرور کاتالوگ", color = Color.White, fontWeight = FontWeight.Bold)
                             }
@@ -128,22 +126,19 @@ fun MyListScreen(
                                             }
                                         }
                                     )
-                                    IconButton(
+                                    AzFocusableIconButton(
                                         onClick = { viewModel.removeItem(item) },
+                                        icon = Icons.Default.Delete,
+                                        contentDescription = "حذف از لیست",
+                                        size = 30.dp,
+                                        iconSize = 16.dp,
+                                        shape = CircleShape,
+                                        containerColor = Color.Black.copy(alpha = 0.72f),
+                                        focusedContainerColor = ErrorRed,
                                         modifier = Modifier
                                             .align(Alignment.TopEnd)
                                             .padding(6.dp)
-                                            .size(30.dp)
-                                            .clip(CircleShape)
-                                            .background(Color.Black.copy(alpha = 0.72f))
-                                    ) {
-                                        Icon(
-                                            Icons.Default.Delete,
-                                            contentDescription = "حذف از لیست",
-                                            tint = Color.White,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                    }
+                                    )
                                 }
                             }
                         }
