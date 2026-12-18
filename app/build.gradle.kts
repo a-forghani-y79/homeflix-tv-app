@@ -29,8 +29,8 @@ android {
         applicationId = "ir.azanten.app"
         minSdk = 23
         targetSdk = 36
-        versionCode = 8
-        versionName = "2.2.4"
+        versionCode = 9
+        versionName = "2.2.5"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
